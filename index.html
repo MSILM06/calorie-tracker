@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍱 ตัวช่วยควบคุมแคลอรี่รายวัน</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; background: #f8f9fa; color: #333; }
+    h1 { text-align: center; }
+    input, button { padding: 8px; margin: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 8px; border: 1px solid #ddd; text-align: center; }
+    #alert { font-weight: bold; color: red; }
+    #suggestion { background: #fff3cd; padding: 10px; border-radius: 5px; margin-top: 10px; }
+    #summary { margin-top: 10px; font-size: 18px; }
+    button { border: none; border-radius: 5px; background: #007bff; color: white; cursor: pointer; }
+    button:hover { background: #0056b3; }
+    @media (max-width: 600px) {
+      input { width: 100%; margin-bottom: 5px; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <h1>🍱 ตัวช่วยควบคุมแคลอรี่รายวัน</h1>
+
+  <label>เป้าหมายแคลอรี่ต่อวัน (kcal): </label>
+  <input type="number" id="goalInput" placeholder="เช่น 2000" value="2000"><br>
+
+  <h3>เพิ่มรายการอาหาร</h3>
+  <input type="text" id="foodName" placeholder="ชื่ออาหาร">
+  <input type="number" id="foodCal" placeholder="แคลอรี่ (kcal)">
+  <button onclick="addFood()">➕ เพิ่ม</button>
+
+  <div id="summary"></div>
+  <div id="alert"></div>
+
+  <table id="foodTable">
+    <thead>
+      <tr><th>อาหาร</th><th>แคลอรี่</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <button onclick="resetData()">🧹 รีเซ็ตข้อมูลวันนี้</button>
+  <button onclick="suggestFood()">🤖 แนะนำอาหาร</button>
+
+  <div id="suggestion"></div>
+
+  <script>
+    let foods = JSON.parse(localStorage.getItem("foods")) || [];
+    let goal = localStorage.getItem("goal") || 2000;
+
+    document.getElementById("goalInput").value = goal;
+
+    function saveData() {
+      localStorage.setItem("foods", JSON.stringify(foods));
+      localStorage.setItem("goal", goal);
+    }
+
+    function updateTable() {
+      const tbody = document.querySelector("#foodTable tbody");
+      tbody.innerHTML = "";
+      let total = 0;
+      foods.forEach(f => {
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>${f.name}</td><td>${f.cal} kcal</td>`;
+        tbody.appendChild(row);
+        total += f.cal;
+      });
+
+      const summary = document.getElementById("summary");
+      summary.innerHTML = `รวมทั้งหมด: <b>${total}</b> / ${goal} kcal`;
+
+      const alertDiv = document.getElementById("alert");
+      alertDiv.textContent = total > goal ? "⚠️ คุณกินเกินเป้าหมายแล้ว!" : "";
+
+      saveData();
+    }
+
+    function addFood() {
+      const name = document.getElementById("foodName").value.trim();
+      const cal = parseInt(document.getElementById("foodCal").value);
+      goal = parseInt(document.getElementById("goalInput").value) || 2000;
+
+      if (!name || !cal) {
+        alert("กรุณากรอกชื่ออาหารและแคลอรี่");
+        return;
+      }
+
+      foods.push({ name, cal });
+      document.getElementById("foodName").value = "";
+      document.getElementById("foodCal").value = "";
+      updateTable();
+    }
+
+    function resetData() {
+      if (confirm("แน่ใจหรือไม่ว่าต้องการล้างข้อมูลทั้งหมด?")) {
+        foods = [];
+        localStorage.removeItem("foods");
+        updateTable();
+      }
+    }
+
+    function suggestFood() {
+      let total = foods.reduce((sum, f) => sum + f.cal, 0);
+      let remaining = goal - total;
+      let msg = "";
+
+      if (remaining <= 0) {
+        msg = "คุณถึงเป้าหมายแคลอรี่แล้ววันนี้! 🎉";
+      } else if (remaining < 300) {
+        msg = "เหลือไม่มาก ลองผลไม้หรือโยเกิร์ตเบา ๆ 🍎🥛";
+      } else if (remaining < 700) {
+        msg = "ยังเหลือแคลอีกนิด ลองสลัดไก่ หรือข้าวกล้องครึ่งจาน 🥗";
+      } else {
+        const menus = [
+          "ข้าวผัดอกไก่ 🍛",
+          "ต้มยำกุ้งน้ำใส 🍤",
+          "ข้าวกล้อง + ไข่ต้ม + ผักลวก 🥦",
+          "แกงจืดเต้าหู้หมูสับ 🍲"
+        ];
+        msg = `เหลือ ${remaining} kcal — ลองเมนูนี้ดูสิ: ${menus[Math.floor(Math.random()*menus.length)]}`;
+      }
+
+      document.getElementById("suggestion").textContent = msg;
+    }
+
+    updateTable();
+  </script>
+</body>
+</html>
